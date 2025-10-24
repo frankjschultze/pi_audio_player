@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Pi Audio Stream Player</title>
+
+<style> 
+body { 
+        font-family: sans-serif; 
+        text-align: center; 
+        margin-top: 50px; 
+        /* The image URL is relative to the index.html location */
+        background-image: url('background.png'); 
+        background-size: cover;        /* Ensures the image covers the whole background */
+        background-repeat: no-repeat;  /* Prevents the image from tiling */
+        background-attachment: fixed;  /* Keeps the background fixed when scrolling (if content is long) */
+        background-color: #000000;     /* Fallback colour */
+        color: white;                  /* Ensure text is readable against a darker background */
+    }
+    /* You may need to adjust other text/element colors for contrast */
+    h1 { color: white; }
+    p#status { color: white; }
+</style>
+</head>
+<body>
+    <h1>📻 Select an Audio Stream</h1>
+    <p id="status">Ready to play.</p>
+
+    <button class="stream-button" data-stream-id="0">AlgoaFM</button>
+    <button class="stream-button" data-stream-id="1">JoziFM</button>
+    <button class="stream-button" data-stream-id="2">Kaya959</button>
+    <button class="stream-button" data-stream-id="3">OFM</button>
+    <button class="stream-button" data-stream-id="4">Smile90.4</button>
+
+    <button class="stream-button" data-stream-id="99" style="background-color: #f44336;">🛑 Stop Playback</button>
+
+    <script>
+        const statusElement = document.getElementById('status');
+
+        document.querySelectorAll('.stream-button').forEach(button => {
+            button.addEventListener('click', () => {
+                // Get the ID (0, 1, 2, 3, 4, or 99) from the button's attribute
+                const streamId = button.getAttribute('data-stream-id');
+                const streamName = button.textContent;
+                
+                // Construct the path for the Actix Web server
+                const path = `/play_stream/${streamId}`; 
+
+                // Show a loading/playing message
+                if (streamId === '99') {
+                    statusElement.textContent = `Stopping playback...`;
+                } else {
+                    statusElement.textContent = `Loading and playing: ${streamName}...`;
+                }
+
+                // Send the request to the Rust backend
+                fetch(path)
+                    .then(response => {
+                        // The server must respond with a 2xx status for this block to run
+                        if (response.ok) {
+                            if (streamId === '99') {
+                                statusElement.textContent = `Playback stopped.`;
+                            } else {
+                                statusElement.textContent = `✅ Now playing: ${streamName}`;
+                            }
+                        } else {
+                            // This catches 4xx errors (like 404 Not Found)
+                            statusElement.textContent = `❌ Error playing stream: ${response.status} ${response.statusText}`;
+                        }
+                    })
+                    .catch(error => {
+                        // This catches network errors (e.g., server offline)
+                        console.error('Fetch error:', error);
+                        statusElement.textContent = `❌ Connection Error. Is the Rust server running?`;
+                    });
+            });
+        });
+    </script>
+</body>
+</html>
